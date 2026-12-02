@@ -13,6 +13,7 @@
     --fg: #38bdf8;
     --accent: #fbbf24;
     --hot: #f43f5e;
+    --ok: #22c55e;
     --text: #f8fafc;
   }
   body.nokia {
@@ -23,6 +24,7 @@
     --fg: #8ef59c;
     --accent: #e6ffe9;
     --hot: #ff6b6b;
+    --ok: #8ef59c;
     --text: #e6ffe9;
   }
   body.inferno {
@@ -33,13 +35,13 @@
     --fg: #fb923c;
     --accent: #fde047;
     --hot: #f43f5e;
+    --ok: #4ade80;
     --text: #fff7ed;
   }
   * {
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: none;
   }
   html, body {
     margin: 0;
@@ -51,11 +53,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding-top: max(30px, env(safe-area-inset-top));
+    padding-top: max(28px, env(safe-area-inset-top));
     padding-bottom: max(8px, env(safe-area-inset-bottom));
     padding-left: 6px;
     padding-right: 6px;
     overflow: hidden;
+    touch-action: manipulation;
   }
   .shake { animation: shakeAnim 0.28s cubic-bezier(.36,.07,.19,.97) both; }
   @keyframes shakeAnim {
@@ -71,28 +74,29 @@
     background: linear-gradient(180deg, var(--panel2), var(--panel));
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 5px 8px;
+    padding: 5px 7px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 800;
     box-shadow: 0 4px 16px rgba(0,0,0,0.55);
   }
   #hud b { color: var(--accent); }
-  .hud-group { display: flex; gap: 7px; align-items: center; }
-  .hud-btns { display: flex; gap: 4px; }
+  .hud-group { display: flex; gap: 6px; align-items: center; }
+  .hud-btns { display: flex; gap: 3px; }
   .mini {
     background: var(--bg);
     color: var(--fg);
     border: 1px solid var(--border);
     border-radius: 7px;
-    padding: 4px 7px;
-    font-size: 12px;
+    padding: 4px 6px;
+    font-size: 11.5px;
     font-weight: bold;
   }
   .mini.off { opacity: 0.4; }
+  .mini.cheat-active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px rgba(251,191,36,0.35); }
   #subbar {
     width: 100%;
     max-width: 460px;
@@ -105,7 +109,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
   }
   #missionTxt { color: var(--fg); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -127,52 +131,160 @@
     border-radius: 12px;
     box-shadow: 0 0 22px rgba(56, 189, 248, 0.18), inset 0 0 24px rgba(0,0,0,0.8);
     display: block;
+    touch-action: none;
   }
-  #menu {
+  .overlay-box {
     position: absolute;
     inset: 0;
-    background: rgba(5, 7, 17, 0.92);
-    backdrop-filter: blur(4px);
+    background: rgba(5, 7, 17, 0.94);
+    backdrop-filter: blur(5px);
     border-radius: 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 16px;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 12px 14px;
     text-align: center;
     z-index: 5;
+    overflow-y: auto;
+    touch-action: pan-y;
   }
-  #menu.hide { display: none; }
-  #menu h1 {
-    margin: 0;
-    font-size: 22px;
+  .overlay-box.hide { display: none; }
+  .overlay-box h1 {
+    margin: 2px 0 0;
+    font-size: 20px;
     color: var(--accent);
     text-shadow: 0 0 12px rgba(251, 191, 36, 0.5);
-    letter-spacing: 1.5px;
+    letter-spacing: 1.2px;
   }
-  #menu p { margin: 0; font-size: 11.5px; color: var(--text); max-width: 320px; line-height: 1.35; opacity: 0.9; }
+  .overlay-box p { margin: 0; font-size: 11px; color: var(--text); max-width: 330px; line-height: 1.3; opacity: 0.9; }
+  .ship-row {
+    width: 100%;
+    max-width: 320px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin: 2px 0;
+  }
+  .ship-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 4px;
+    font-size: 10px;
+    color: var(--text);
+    font-weight: 700;
+  }
+  .ship-card.sel {
+    border-color: var(--accent);
+    background: var(--panel2);
+    color: var(--accent);
+    box-shadow: 0 0 10px rgba(251,191,36,0.25);
+  }
+  .ship-card small { display: block; font-size: 9px; opacity: 0.8; font-weight: normal; margin-top: 2px; }
   .mode-btn {
     width: 100%;
-    max-width: 300px;
+    max-width: 320px;
     background: linear-gradient(90deg, var(--panel2), var(--panel));
     color: var(--accent);
     border: 1px solid var(--fg);
-    border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 13px;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 12.5px;
     font-weight: 800;
     text-align: left;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
   }
-  .mode-btn small { display: block; font-size: 10.5px; color: var(--text); font-weight: normal; margin-top: 2px; opacity: 0.85; }
+  .mode-btn small { display: block; font-size: 10px; color: var(--text); font-weight: normal; margin-top: 1px; opacity: 0.85; }
   .mode-btn:active { background: var(--fg); color: var(--bg); }
+  .cheat-open-btn {
+    width: 100%;
+    max-width: 320px;
+    background: linear-gradient(90deg, #2b1d07, #1a1205);
+    color: var(--accent);
+    border: 1px dashed var(--accent);
+    border-radius: 9px;
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  /* PANEL DE TRUCOS CON CHULITOS */
+  .cheat-list {
+    width: 100%;
+    max-width: 330px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: left;
+  }
+  .cheat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+  .cheat-item.checked {
+    border-color: var(--ok);
+    background: var(--panel2);
+  }
+  .cheat-info { flex: 1; }
+  .cheat-info b { display: block; font-size: 11.5px; color: var(--text); }
+  .cheat-item.checked .cheat-info b { color: var(--accent); }
+  .cheat-info small { display: block; font-size: 9.8px; color: var(--fg); opacity: 0.85; }
+  .chk-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 2px solid var(--fg);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: transparent;
+    flex-shrink: 0;
+  }
+  .cheat-item.checked .chk-box {
+    border-color: var(--ok);
+    background: var(--ok);
+    color: #041208;
+  }
+  .cheat-actions {
+    width: 100%;
+    max-width: 330px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .c-btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+  .c-btn.primary {
+    grid-column: span 2;
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+  }
   #pad {
     width: 100%;
     max-width: 460px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 5px;
+    touch-action: none;
   }
   .btn {
     background: linear-gradient(180deg, var(--panel2), var(--panel));
@@ -198,6 +310,7 @@
       <span>REC <b id="rec">0</b></span>
     </div>
     <div class="hud-btns">
+      <button class="mini" id="hudCheatBtn" title="Trucos">🛠️</button>
       <button class="mini" id="themeBtn" title="Paleta">🎨</button>
       <button class="mini" id="musicBtn" title="Música">🎵</button>
       <button class="mini" id="muteBtn" title="Audio">🔊</button>
@@ -212,13 +325,72 @@
 
   <div id="stage">
     <canvas id="cv"></canvas>
-    <div id="menu">
+
+    <!-- MENÚ PRINCIPAL -->
+    <div id="menu" class="overlay-box">
       <h1 id="ovTitle">SPACE IMPACT PRO</h1>
-      <p id="ovDesc">Arrastra el dedo en pantalla o usa controles. Recoge núcleos para subir de nivel, drones, láser, misiles y bombas.</p>
-      <button class="mode-btn" data-mode="campaign">CAMPAÑA POR SECTORES<small>4 sectores con trincheras, minijefes y jefes finales</small></button>
-      <button class="mode-btn" data-mode="survival">OLEADAS INFERNALES<small>Acción intensa sin descanso y multiplicadores altos</small></button>
-      <button class="mode-btn" data-mode="bossrush">BOSS RUSH<small>Duelo directo contra jefes cada vez más letales</small></button>
+      <p id="ovDesc">Elige tu caza estelar, activa trucos si deseas y domina los 6 sectores.</p>
+
+      <div class="ship-row">
+        <button class="ship-card sel" data-ship="viper">VIPER MK-IV<small>Equilibrada • Láser</small></button>
+        <button class="ship-card" data-ship="titan">TITAN HEAVY<small>+2 Vida • Alto daño</small></button>
+        <button class="ship-card" data-ship="phantom">PHANTOM X<small>Veloz • Auto-escudo</small></button>
+      </div>
+
+      <button class="mode-btn" data-mode="campaign">1. CAMPAÑA GALÁCTICA<small>6 sectores con trincheras, minijefes y 6 jefes únicos</small></button>
+      <button class="mode-btn" data-mode="survival">2. OLEADAS INFERNALES<small>Acción sin descanso y multiplicadores extremos</small></button>
+      <button class="mode-btn" data-mode="bossrush">3. BOSS RUSH<small>Duelo consecutivo contra los 6 jefes del juego</small></button>
+      <button class="mode-btn" data-mode="meteor">4. LLUVIA DE METEORITOS<small>Tormenta de asteroides fracturables y núcleos</small></button>
+
+      <button class="cheat-open-btn" id="menuCheatBtn">🛠️ MODO TRUCOS (ACTIVAR CON CHULITOS ✓)</button>
       <p id="recLine"></p>
+    </div>
+
+    <!-- PANEL DE TRUCOS CON CHULITOS -->
+    <div id="cheatsModal" class="overlay-box hide">
+      <h1>🛠️ MODO TRUCOS</h1>
+      <p>Marca o desmarca el chulito (✓) para activar cada truco al instante:</p>
+
+      <div class="cheat-list" id="cheatList">
+        <div class="cheat-item" data-cheat="god">
+          <div class="cheat-info"><b>🛡️ Invencibilidad Total (Modo Dios)</b><small>Inmune a balas, jefes y choques</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="maxGun">
+          <div class="cheat-info"><b>⚡ Cañón LV.5 + 2 Drones Fijos</b><small>Ráfaga quíntuple y escolta doble permanente</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="infLaser">
+          <div class="cheat-info"><b>🔥 Hiper-Láser Infinito</b><small>Rayo láser continuo ilimitado</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="infMissile">
+          <div class="cheat-info"><b>🚀 Misiles Teledirigidos Infinitos</b><small>Enjambre de misiles en cada ráfaga</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="infBomb">
+          <div class="cheat-info"><b>💥 Bombas Nova Infinitas (∞)</b><small>Detonaciones Nova sin límite</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="rapidFire">
+          <div class="cheat-info"><b>⚡ Disparo Overdrive (Cadencia x2)</b><small>Velocidad de disparo duplicada</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="magnet5x">
+          <div class="cheat-info"><b>🧲 Imán de Núcleos + Puntos x5</b><small>Atrae mejoras y multiplica puntos x5</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+        <div class="cheat-item" data-cheat="instakill">
+          <div class="cheat-info"><b>💀 Un Disparo = Baja (Instakill)</b><small>Elimina enemigos al instante y arrasa jefes</small></div>
+          <div class="chk-box">✓</div>
+        </div>
+      </div>
+
+      <div class="cheat-actions">
+        <button class="c-btn" id="allCheatsOn">✓ ACTIVAR TODOS</button>
+        <button class="c-btn" id="allCheatsOff">✕ APAGAR TODOS</button>
+        <button class="c-btn primary" id="closeCheatsBtn">LISTO Y VOLVER AL JUEGO</button>
+      </div>
     </div>
   </div>
 
@@ -247,7 +419,47 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
-// --- PALETAS MAXIMALISTAS ---
+// --- SISTEMA DE TRUCOS CON PERSISTENCIA ---
+const DEFAULT_CHEATS = {
+  god: false,
+  maxGun: false,
+  infLaser: false,
+  infMissile: false,
+  infBomb: false,
+  rapidFire: false,
+  magnet5x: false,
+  instakill: false
+};
+let cheats = Object.assign({}, DEFAULT_CHEATS, JSON.parse(localStorage.getItem('sip_cheats_v1') || '{}'));
+
+function anyCheatOn() {
+  return Object.values(cheats).some(Boolean);
+}
+function saveCheats() {
+  localStorage.setItem('sip_cheats_v1', JSON.stringify(cheats));
+  document.querySelectorAll('.cheat-item').forEach(el => {
+    const k = el.dataset.cheat;
+    el.classList.toggle('checked', !!cheats[k]);
+  });
+  const active = anyCheatOn();
+  document.getElementById('hudCheatBtn').classList.toggle('cheat-active', active);
+  document.getElementById('menuCheatBtn').textContent = active
+    ? `🛠️ TRUCOS ACTIVOS (${Object.values(cheats).filter(Boolean).length}/8) ✓`
+    : '🛠️ MODO TRUCOS (ACTIVAR CON CHULITOS ✓)';
+  applyCheatsImmediate();
+  updateHud();
+}
+function applyCheatsImmediate() {
+  if (cheats.maxGun) {
+    gunLevel = 5;
+    drones = 2;
+  }
+  if (cheats.infBomb && typeof bombs === 'number' && bombs < 2) {
+    bombs = 2;
+  }
+}
+
+// --- PALETAS ---
 const THEMES = ['neon', 'nokia', 'inferno'];
 let themeIdx = 0;
 
@@ -255,7 +467,8 @@ function getPal() {
   const t = THEMES[themeIdx];
   if (t === 'nokia') {
     return {
-      skyTop: '#041008', skyBot: '#0b2413', nebula: 'rgba(142,245,156,0.08)',
+      skyTop: '#041008', skyBot: '#0b2413', nebula: 'rgba(142,245,156,0.09)',
+      planet: '#13381f', planetRing: '#52c46e',
       terrain: '#163d22', terrainEdge: '#8ef59c',
       ship: { 1: '#8ef59c', 2: '#ffffff', 3: '#2e7d44', 4: '#d9ffdf', 5: '#52c46e' },
       enemy: { 1: '#58c76a', 2: '#d9ffdf', 3: '#1e522b', 4: '#ffffff', 5: '#8ef59c' },
@@ -266,7 +479,8 @@ function getPal() {
   }
   if (t === 'inferno') {
     return {
-      skyTop: '#120407', skyBot: '#290a10', nebula: 'rgba(251,146,60,0.12)',
+      skyTop: '#120407', skyBot: '#290a10', nebula: 'rgba(251,146,60,0.13)',
+      planet: '#360c14', planetRing: '#fb923c',
       terrain: '#3b0d16', terrainEdge: '#fb923c',
       ship: { 1: '#f8fafc', 2: '#fde047', 3: '#64748b', 4: '#38bdf8', 5: '#fb923c' },
       enemy: { 1: '#f43f5e', 2: '#fda4af', 3: '#881337', 4: '#fde047', 5: '#fb7185' },
@@ -276,7 +490,8 @@ function getPal() {
     };
   }
   return {
-    skyTop: '#040714', skyBot: '#0c1536', nebula: 'rgba(56,189,248,0.11)',
+    skyTop: '#040714', skyBot: '#0c1536', nebula: 'rgba(56,189,248,0.12)',
+    planet: '#101d47', planetRing: '#38bdf8',
     terrain: '#111d42', terrainEdge: '#38bdf8',
     ship: { 1: '#e2e8f0', 2: '#ffffff', 3: '#475569', 4: '#38bdf8', 5: '#f43f5e' },
     enemy: { 1: '#f43f5e', 2: '#fda4af', 3: '#881337', 4: '#fbbf24', 5: '#a855f7' },
@@ -286,69 +501,49 @@ function getPal() {
   };
 }
 
-// --- SPRITES PIXEL-ART DE ALTA DENSIDAD ---
-const SPR_PLAYER = [
-  '00000550000000',
-  '00002112000000',
-  '00221111220000',
-  '52111441112200',
-  '11111441111122',
-  '33111111111112',
-  '53311111113300',
-  '00033113300000',
-  '00000550000000'
-];
-const SPR_DRONE = [
-  '02220',
-  '21412',
-  '03330'
-];
-const SPR_DART = [
-  '0000022200',
-  '0002211120',
-  '0221144112',
-  '5111144111',
-  '0331111112',
-  '0003311130',
-  '0000033300'
-];
-const SPR_JELLY = [
-  '00022222000',
-  '00211111200',
-  '02144144120',
-  '21144144112',
-  '11111111111',
-  '31313131313',
-  '50505050505',
-  '05050505050'
-];
-const SPR_HEAVY = [
-  '0002222222200',
-  '0221111111120',
-  '2115511155112',
-  '1114411144111',
-  '1111111111111',
-  '3315511155133',
-  '0331111111330',
-  '0003333333300'
-];
-const SPR_MINE = [
-  '000050000',
-  '005020500',
-  '052111250',
-  '521444125',
-  '052111250',
-  '005030500',
-  '000050000'
-];
-const SPR_ROCK = [
-  '002222200',
-  '021131120',
-  '213311112',
-  '211113312',
-  '021111120',
-  '003333300'
-];
+// --- SPRITES DE NAVES, ENEMIGOS Y JEFES ---
+const SHIP_SPRITES = {
+  viper: [
+    '00000550000000',
+    '00002112000000',
+    '00221111220000',
+    '52111441112200',
+    '11111441111122',
+    '33111111111112',
+    '53311111113300',
+    '00033113300000',
+    '00000550000000'
+  ],
+  titan: [
+    '00222220000000',
+    '52111112200000',
+    '11155111122000',
+    '11144411111220',
+    '33144411111112',
+    '11155111122000',
+    '53111113300000',
+    '00333330000000'
+  ],
+  phantom: [
+    '00000022200000',
+    '00022211120000',
+    '52211144112200',
+    '11111444111122',
+    '53311144113300',
+    '00033311130000',
+    '00000033300000'
+  ]
+};
+
+const SPR_DRONE = ['02220', '21412', '03330'];
+const SPR_DART = ['0000022200', '0002211120', '0221144112', '5111144111', '0331111112', '0003311130', '0000033300'];
+const SPR_JELLY = ['00022222000', '00211111200', '02144144120', '21144144112', '11111111111', '31313131313', '50505050505', '05050505050'];
+const SPR_HEAVY = ['0002222222200', '0221111111120', '2115511155112', '1114411144111', '1111111111111', '3315511155133', '0331111111330', '0003333333300'];
+const SPR_MINE = ['000050000', '005020500', '052111250', '521444125', '052111250', '005030500', '000050000'];
+const SPR_ROCK = ['002222200', '021131120', '213311112', '211113312', '021111120', '003333300'];
+const SPR_MINI_ROCK = ['02220', '21312', '21112', '03330'];
+const SPR_SNIPER = ['00002222220', '00221111112', '52114441111', '03311111112', '00003333330'];
+const SPR_CARRIER = ['00222222222200', '02111111111120', '21551144115512', '11111144111111', '31551111115513', '03311111111330', '00033333333000'];
 const SPR_BOSS = [
   '00002222222222220000',
   '00221111111111112200',
@@ -375,7 +570,7 @@ function drawPixelGrid(grid, x, y, px, colorMap, flash) {
   }
 }
 
-// --- MOTOR DE AUDIO CHIPTUNE + SINTETIZADOR DE EXPLOSIONES ---
+// --- AUDIO ---
 let ac = null, muted = false, musicOn = true;
 function ensureAudio() {
   if (muted) return null;
@@ -406,7 +601,7 @@ function boomSfx(mega) {
   const a = ensureAudio();
   if (!a) return;
   const now = a.currentTime;
-  const dur = mega ? 0.72 : 0.4;
+  const dur = mega ? 0.72 : 0.38;
   const len = Math.floor(a.sampleRate * dur);
   const buf = a.createBuffer(1, len, a.sampleRate);
   const data = buf.getChannelData(0);
@@ -418,12 +613,12 @@ function boomSfx(mega) {
   const lp = a.createBiquadFilter(); lp.type = 'lowpass';
   lp.frequency.setValueAtTime(mega ? 1800 : 1200, now);
   lp.frequency.exponentialRampToValueAtTime(50, now + dur);
-  const g = a.createGain(); g.gain.setValueAtTime(mega ? 0.6 : 0.38, now);
+  const g = a.createGain(); g.gain.setValueAtTime(mega ? 0.6 : 0.35, now);
   g.gain.exponentialRampToValueAtTime(0.001, now + dur);
   src.connect(lp); lp.connect(g); g.connect(a.destination);
   src.start(now); src.stop(now + dur);
-  osc(mega ? 140 : 100, now, dur * 0.85, 'sawtooth', mega ? 0.32 : 0.2, 26);
-  try { if (navigator.vibrate) navigator.vibrate(mega ? [95, 35, 150] : [55, 25, 85]); } catch (_) {}
+  osc(mega ? 140 : 100, now, dur * 0.85, 'sawtooth', mega ? 0.32 : 0.18, 26);
+  try { if (navigator.vibrate) navigator.vibrate(mega ? [95, 35, 150] : [50, 20, 75]); } catch (_) {}
 }
 function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
 
@@ -436,46 +631,53 @@ function runMusic() {
   if (mTick <= 0) {
     mTick = Math.max(7, 13 - sec);
     const idx = mStep % LEAD.length;
-    if (LEAD[idx]) sfx(440 * Math.pow(2, (LEAD[idx] - 69) / 12), 0.08, 'square', 0.022);
-    if (BASS[idx]) sfx(440 * Math.pow(2, (BASS[idx] - 69) / 12), 0.1, 'triangle', 0.035);
+    if (LEAD[idx]) sfx(440 * Math.pow(2, (LEAD[idx] - 69) / 12), 0.08, 'square', 0.02);
+    if (BASS[idx]) sfx(440 * Math.pow(2, (BASS[idx] - 69) / 12), 0.1, 'triangle', 0.032);
     mStep++;
   }
 }
 
-// --- ESTADO Y ENTIDADES ---
-let mode = 'campaign', state = 'menu', autoFire = true;
-let pts = 0, sec = 1, kills = 0, sectorKills = 0, hp = 4, maxHp = 5, bombs = 2, shield = 1;
+// --- DATOS DE SECTORES Y JEFES ---
+const SECTORS = [
+  { name: 'TRINCHERA ORBITAL', boss: 'CENTINELA AEGIS', pattern: 'fan' },
+  { name: 'CINTURÓN DE ASTEROIDES', boss: 'COLOSO MINERO', pattern: 'rocks' },
+  { name: 'COLMENA XENO', boss: 'REINA LEVIATÁN', pattern: 'swarm' },
+  { name: 'NEBULOSA MAGNÉTICA', boss: 'ESPECTRO TORMENTA', pattern: 'spiral' },
+  { name: 'ASTILLERO IMPERIAL', boss: 'ACORAZADO VALKYRIA', pattern: 'laser' },
+  { name: 'NÚCLEO OMEGA', boss: 'NÚCLEO APOCALIPSIS', pattern: 'omega' }
+];
+
+// --- ESTADO DEL JUEGO ---
+let selectedShip = 'viper', mode = 'campaign', state = 'menu', prevState = 'menu', autoFire = true;
+let pts = 0, sec = 1, kills = 0, sectorKills = 0, hp = 4, maxHp = 6, bombs = 2, shield = 1;
 let gunLevel = 1, drones = 0, specialWeapon = null, specialAmmo = 0, laserTimer = 0;
-let combo = 0, comboTimer = 0, frame = 0;
+let combo = 0, comboTimer = 0, overdrive = 0, overdriveTimer = 0, frame = 0;
 let best = Number(localStorage.getItem('sip_max_best') || '0');
 
-let player = { x: 40, y: BASE_H / 2, w: 42, h: 27, inv: 0 };
+let player = { x: 38, y: BASE_H / 2, w: 42, h: 27, inv: 0, speed: 3.9 };
 let bullets = [], missiles = [], eBullets = [], enemies = [], powerups = [];
 let particles = [], shockwaves = [], floatTexts = [], stars = [], terrainTop = [], terrainBot = [];
-let boss = null, spawnCd = 0, fireCd = 0, banner = '', bannerTimer = 0, mission = null;
-
-const SECTORS = ['TRINCHERA ORBITAL', 'CINTURÓN DE ASTEROIDES', 'COLMENA XENO', 'REACTOR CENTRAL'];
+let boss = null, bossDyingTimer = 0, spawnCd = 0, fireCd = 0, banner = '', bannerTimer = 0, mission = null;
+let planet = { x: BASE_W * 0.78, y: 140, r: 46 };
 const keys = {};
 
-// Inicializar estrellas en 3 capas y terreno superior/inferior
-for (let i = 0; i < 65; i++) {
+for (let i = 0; i < 68; i++) {
   const layer = i % 3;
   stars.push({
     x: Math.random() * BASE_W,
     y: Math.random() * BASE_H,
     s: layer === 2 ? 2.5 : (layer === 1 ? 1.6 : 1),
-    v: layer === 2 ? 2.6 : (layer === 1 ? 1.3 : 0.5),
-    a: layer === 2 ? 0.75 : (layer === 1 ? 0.45 : 0.25)
+    v: layer === 2 ? 2.7 : (layer === 1 ? 1.35 : 0.5),
+    a: layer === 2 ? 0.78 : (layer === 1 ? 0.46 : 0.25)
   });
 }
 const SEG_W = 24;
 for (let x = 0; x <= BASE_W + SEG_W * 2; x += SEG_W) {
-  terrainTop.push({ x, h: 16 + Math.random() * 14 });
-  terrainBot.push({ x, h: 16 + Math.random() * 14 });
+  terrainTop.push({ x, h: 15 + Math.random() * 14 });
+  terrainBot.push({ x, h: 15 + Math.random() * 14 });
 }
 
 function setBanner(txt, frames = 110) { banner = txt; bannerTimer = frames; }
-
 function spawnFloatText(x, y, txt, col) {
   floatTexts.push({ x, y, txt, col: col || getPal().accent, life: 42 });
 }
@@ -494,7 +696,7 @@ function stepMission(type, val = 1) {
   if (!mission || mission.type !== type) return;
   mission.cur = type === 'combo' ? Math.max(mission.cur, val) : mission.cur + val;
   if (mission.cur >= mission.target) {
-    const bonus = 250 * sec;
+    const bonus = (250 * sec) * (cheats.magnet5x ? 5 : 1);
     pts += bonus;
     sfx(880, 0.15, 'triangle', 0.14, 1320);
     spawnFloatText(player.x + 20, player.y - 12, `MISIÓN +${bonus}`, '#fde047');
@@ -506,10 +708,13 @@ function stepMission(type, val = 1) {
 }
 
 function renderSubbar() {
-  const sp = specialWeapon === 'laser' ? ` + LÁSER(${specialAmmo})` :
-             specialWeapon === 'missile' ? ` + MISIL(${specialAmmo})` : '';
-  const dr = drones > 0 ? ` • ${drones} DRON` : '';
-  document.getElementById('weaponBadge').textContent = `LV.${gunLevel}${dr}${sp}`;
+  const activeLaser = cheats.infLaser || specialWeapon === 'laser';
+  const activeMissile = cheats.infMissile || specialWeapon === 'missile';
+  const sp = (activeLaser ? ' + LÁSER(∞)' : '') +
+             (activeMissile ? (cheats.infMissile ? ' + MISIL(∞)' : ` + MISIL(${specialAmmo})`) : '');
+  const dr = drones > 0 ? ` • ${drones}DR` : '';
+  const ov = overdriveTimer > 0 ? ' 🔥OVERDRIVE' : '';
+  document.getElementById('weaponBadge').textContent = `LV.${gunLevel}${dr}${sp}${ov}`;
   if (!mission) return;
   document.getElementById('missionTxt').textContent = mission.type === 'combo'
     ? `MISIÓN: Racha x${mission.cur}/${mission.target}`
@@ -519,9 +724,9 @@ function renderSubbar() {
 function updateHud() {
   document.getElementById('pts').textContent = pts;
   document.getElementById('sec').textContent = sec;
-  document.getElementById('hp').textContent = hp;
+  document.getElementById('hp').textContent = cheats.god ? '∞' : hp;
   document.getElementById('rec').textContent = Math.max(best, pts);
-  document.getElementById('bCount').textContent = bombs;
+  document.getElementById('bCount').textContent = cheats.infBomb ? '∞' : bombs;
   document.getElementById('recLine').textContent = `RÉCORD MÁXIMO: ${best}`;
   renderSubbar();
 }
@@ -529,24 +734,29 @@ function updateHud() {
 function startGame(m) {
   mode = m || 'campaign';
   pts = 0; sec = 1; kills = 0; sectorKills = 0;
-  hp = mode === 'bossrush' ? 5 : 4;
-  bombs = 2; shield = 1;
-  gunLevel = 1; drones = 0; specialWeapon = null; specialAmmo = 0; laserTimer = 0;
-  combo = 0; comboTimer = 0;
-  player = { x: 36, y: BASE_H / 2 - 13, w: 42, h: 27, inv: 70 };
+  hp = selectedShip === 'titan' ? 6 : (mode === 'bossrush' ? 5 : 4);
+  bombs = 2;
+  shield = selectedShip === 'titan' ? 2 : 1;
+  gunLevel = cheats.maxGun ? 5 : 1;
+  drones = cheats.maxGun ? 2 : 0;
+  specialWeapon = null; specialAmmo = 0; laserTimer = 0;
+  combo = 0; comboTimer = 0; overdrive = 0; overdriveTimer = 0;
+  const spd = selectedShip === 'phantom' ? 4.7 : (selectedShip === 'titan' ? 3.4 : 4.0);
+  player = { x: 38, y: BASE_H / 2 - 13, w: 42, h: 27, inv: 70, speed: spd };
   bullets = []; missiles = []; eBullets = []; enemies = []; powerups = [];
   particles = []; shockwaves = []; floatTexts = [];
-  boss = null; spawnCd = 18; fireCd = 0;
+  boss = null; bossDyingTimer = 0; spawnCd = 16; fireCd = 0;
   state = 'play';
   document.getElementById('menu').classList.add('hide');
+  document.getElementById('cheatsModal').classList.add('hide');
   pickMission();
   updateHud();
   if (mode === 'bossrush') spawnBoss();
-  else setBanner(`SECTOR ${sec}: ${SECTORS[(sec - 1) % SECTORS.length]}`);
+  else setBanner(`SECTOR 1: ${SECTORS[0].name}`);
 }
 
 function addParticles(x, y, count, col, spdMax = 4.8) {
-  for (let i = 0; i < count && particles.length < 380; i++) {
+  for (let i = 0; i < count && particles.length < 400; i++) {
     const a = Math.random() * Math.PI * 2;
     const sp = 1 + Math.random() * spdMax;
     particles.push({
@@ -570,81 +780,92 @@ function shoot() {
   const pal = getPal();
   const bx = player.x + player.w;
   const by = player.y + player.h / 2;
+  const rapid = cheats.rapidFire || overdriveTimer > 0;
+  const dmgBonus = (selectedShip === 'titan' ? 1.4 : 1) * (cheats.instakill ? 999 : 1);
 
-  if (specialWeapon === 'laser') {
-    fireCd = 16;
-    specialAmmo--;
+  if (cheats.infLaser || specialWeapon === 'laser') {
+    fireCd = rapid ? 9 : 15;
+    if (!cheats.infLaser) specialAmmo--;
     laserTimer = 10;
-    sfx(1180, 0.14, 'sawtooth', 0.11, 400);
-    vib(16);
+    sfx(1180, 0.13, 'sawtooth', 0.1, 400);
     enemies.forEach(en => {
-      if (by >= en.y - 6 && by <= en.y + en.h + 6 && en.x > player.x) {
-        en.hp -= 3 + gunLevel;
+      if (by >= en.y - 8 && by <= en.y + en.h + 8 && en.x > player.x) {
+        en.hp -= (3 + gunLevel) * dmgBonus;
         en.flash = 4;
-        addParticles(en.x + en.w / 2, by, 8, pal.accent);
+        addParticles(en.x + en.w / 2, by, 7, pal.accent);
       }
     });
     if (boss && by >= boss.y && by <= boss.y + boss.h && boss.x > player.x) {
-      boss.hp -= 3 + gunLevel;
+      boss.hp -= cheats.instakill ? Math.ceil(boss.maxHp * 0.25) : (3 + gunLevel) * (selectedShip === 'titan' ? 1.3 : 1);
       boss.flash = 4;
-      addParticles(boss.x + 8, by, 10, pal.accent);
+      addParticles(boss.x + 8, by, 9, pal.accent);
     }
-    if (specialAmmo <= 0) specialWeapon = null;
+    if (!cheats.infLaser && specialAmmo <= 0) specialWeapon = null;
     renderSubbar();
-    return;
+    if (!cheats.infMissile && specialWeapon !== 'missile') return;
   }
 
-  fireCd = Math.max(6, 10 - gunLevel);
-  sfx(700 + gunLevel * 60, 0.055, 'square', 0.06, 1050);
+  const baseCd = Math.max(5, 10 - gunLevel);
+  fireCd = rapid ? Math.max(3, Math.floor(baseCd * 0.55)) : baseCd;
+  sfx(700 + gunLevel * 60, 0.05, 'square', 0.055, 1050);
 
+  const bSpd = rapid ? 10.2 : 8.6;
   if (gunLevel === 1) {
-    bullets.push({ x: bx, y: by, vx: 8.4, vy: 0, dmg: 1 });
+    bullets.push({ x: bx, y: by, vx: bSpd, vy: 0, dmg: 1 * dmgBonus });
   } else if (gunLevel === 2) {
-    bullets.push({ x: bx, y: by - 5, vx: 8.6, vy: 0, dmg: 1 });
-    bullets.push({ x: bx, y: by + 5, vx: 8.6, vy: 0, dmg: 1 });
+    bullets.push({ x: bx, y: by - 5, vx: bSpd, vy: 0, dmg: 1 * dmgBonus });
+    bullets.push({ x: bx, y: by + 5, vx: bSpd, vy: 0, dmg: 1 * dmgBonus });
   } else if (gunLevel === 3) {
-    bullets.push({ x: bx, y: by, vx: 9.0, vy: 0, dmg: 1.5 });
-    bullets.push({ x: bx, y: by - 5, vx: 8.4, vy: -1.5, dmg: 1 });
-    bullets.push({ x: bx, y: by + 5, vx: 8.4, vy: 1.5, dmg: 1 });
+    bullets.push({ x: bx, y: by, vx: bSpd + 0.5, vy: 0, dmg: 1.5 * dmgBonus });
+    bullets.push({ x: bx, y: by - 5, vx: bSpd, vy: -1.5, dmg: 1 * dmgBonus });
+    bullets.push({ x: bx, y: by + 5, vx: bSpd, vy: 1.5, dmg: 1 * dmgBonus });
+  } else if (gunLevel === 4) {
+    bullets.push({ x: bx, y: by - 4, vx: bSpd + 0.6, vy: 0, dmg: 1.5 * dmgBonus });
+    bullets.push({ x: bx, y: by + 4, vx: bSpd + 0.6, vy: 0, dmg: 1.5 * dmgBonus });
+    bullets.push({ x: bx - 4, y: by - 8, vx: bSpd, vy: -2.1, dmg: 1 * dmgBonus });
+    bullets.push({ x: bx - 4, y: by + 8, vx: bSpd, vy: 2.1, dmg: 1 * dmgBonus });
   } else {
-    bullets.push({ x: bx, y: by - 4, vx: 9.4, vy: 0, dmg: 1.5 });
-    bullets.push({ x: bx, y: by + 4, vx: 9.4, vy: 0, dmg: 1.5 });
-    bullets.push({ x: bx - 4, y: by - 8, vx: 8.6, vy: -2.1, dmg: 1 });
-    bullets.push({ x: bx - 4, y: by + 8, vx: 8.6, vy: 2.1, dmg: 1 });
+    // LV.5 Quíntuple plasma
+    bullets.push({ x: bx + 2, y: by, vx: bSpd + 1, vy: 0, dmg: 2 * dmgBonus });
+    bullets.push({ x: bx, y: by - 5, vx: bSpd + 0.4, vy: -0.9, dmg: 1.5 * dmgBonus });
+    bullets.push({ x: bx, y: by + 5, vx: bSpd + 0.4, vy: 0.9, dmg: 1.5 * dmgBonus });
+    bullets.push({ x: bx - 4, y: by - 9, vx: bSpd, vy: -2.4, dmg: 1.2 * dmgBonus });
+    bullets.push({ x: bx - 4, y: by + 9, vx: bSpd, vy: 2.4, dmg: 1.2 * dmgBonus });
   }
 
-  if (drones >= 1) bullets.push({ x: player.x + 22, y: player.y - 12, vx: 8.8, vy: 0, dmg: 1 });
-  if (drones >= 2) bullets.push({ x: player.x + 22, y: player.y + player.h + 12, vx: 8.8, vy: 0, dmg: 1 });
+  if (drones >= 1) bullets.push({ x: player.x + 22, y: player.y - 12, vx: bSpd + 0.4, vy: 0, dmg: 1.2 * dmgBonus });
+  if (drones >= 2) bullets.push({ x: player.x + 22, y: player.y + player.h + 12, vx: bSpd + 0.4, vy: 0, dmg: 1.2 * dmgBonus });
 
-  if (specialWeapon === 'missile' && frame % 2 === 0) {
-    specialAmmo--;
-    missiles.push({ x: bx, y: by - 7, vx: 4.0, vy: -2.2, life: 130 });
-    missiles.push({ x: bx, y: by + 7, vx: 4.0, vy: 2.2, life: 130 });
-    if (specialAmmo <= 0) specialWeapon = null;
+  if ((cheats.infMissile || specialWeapon === 'missile') && frame % 2 === 0) {
+    if (!cheats.infMissile) specialAmmo--;
+    missiles.push({ x: bx, y: by - 7, vx: 4.2, vy: -2.3, life: 130, dmg: 2.5 * dmgBonus });
+    missiles.push({ x: bx, y: by + 7, vx: 4.2, vy: 2.3, life: 130, dmg: 2.5 * dmgBonus });
+    if (!cheats.infMissile && specialAmmo <= 0) specialWeapon = null;
     renderSubbar();
   }
 }
 
 function triggerNovaBomb() {
-  if (state !== 'play' || bombs <= 0) return;
-  bombs--;
+  if (state !== 'play') return;
+  if (!cheats.infBomb && bombs <= 0) return;
+  if (!cheats.infBomb) bombs--;
   updateHud();
   boomSfx(true);
   const pal = getPal();
   root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
-  addShockwave(player.x + player.w / 2, player.y + player.h / 2, 240, pal.accent);
-  addShockwave(BASE_W * 0.55, BASE_H * 0.5, 190, pal.hot);
-  setBanner('¡DETONACIÓN NOVA!', 95);
+  addShockwave(player.x + player.w / 2, player.y + player.h / 2, 250, pal.accent);
+  addShockwave(BASE_W * 0.55, BASE_H * 0.5, 200, pal.hot);
+  setBanner('¡DETONACIÓN NOVA!', 90);
   eBullets = [];
+  const multPts = cheats.magnet5x ? 5 : 1;
   enemies.forEach(en => {
-    const gain = 40 * sec;
-    pts += gain;
+    pts += 45 * sec * multPts;
     kills++;
     addParticles(en.x + en.w / 2, en.y + en.h / 2, 14, pal.accent, 5.5);
   });
   enemies = [];
   if (boss) {
-    const dmg = 22 + sec * 5;
+    const dmg = cheats.instakill ? Math.ceil(boss.maxHp * 0.5) : (26 + sec * 6);
     boss.hp -= dmg;
     boss.flash = 7;
     spawnFloatText(boss.x, boss.y, `-${dmg}`, pal.hot);
@@ -655,43 +876,65 @@ function triggerNovaBomb() {
 }
 
 function spawnBoss() {
+  const sInfo = SECTORS[(sec - 1) % SECTORS.length];
   const mult = mode === 'survival' ? 1.45 : (mode === 'bossrush' ? 1.3 : 1);
-  const maxHp = Math.round((45 + sec * 18) * mult);
+  const maxHp = Math.round((50 + sec * 22) * mult);
   boss = {
     x: BASE_W - 96,
     y: BASE_H / 2 - 22,
     w: 80,
     h: 44,
-    vy: 1.5 + sec * 0.22,
+    vy: 1.55 + sec * 0.2,
     hp: maxHp,
     maxHp,
-    cd: 38,
-    flash: 0
+    cd: 36,
+    flash: 0,
+    laserWarn: 0,
+    laserActive: 0,
+    pattern: sInfo.pattern
   };
-  setBanner(`⚠ JEFE: ${SECTORS[(sec - 1) % SECTORS.length]}`, 125);
+  bossDyingTimer = 0;
+  setBanner(`⚠ JEFE: ${sInfo.boss}`, 125);
   sfx(160, 0.4, 'sawtooth', 0.16, 70);
 }
 
 function spawnEnemy() {
   if (mode === 'bossrush') {
-    if (!boss) spawnBoss();
+    if (!boss && bossDyingTimer <= 0) spawnBoss();
     return;
   }
-  const goal = mode === 'survival' ? 16 : 12 + sec * 3;
-  if (sectorKills >= goal && !boss) {
+  const goal = mode === 'survival' ? 18 : 13 + sec * 3;
+  if (sectorKills >= goal && !boss && bossDyingTimer <= 0) {
     spawnBoss();
     return;
   }
+  if (mode === 'meteor') {
+    const y0 = 40 + Math.random() * (BASE_H - 96);
+    enemies.push({
+      x: BASE_W + 16, y: y0, baseY: y0, w: 27, h: 18,
+      vx: -(2.4 + Math.random() * 1.8), phase: 0, kind: 'rock', hp: 2, cd: 999, flash: 0
+    });
+    if (Math.random() < 0.18) maybeDropLoot(BASE_W - 10, y0);
+    return;
+  }
+
   const r = Math.random();
-  const kind = r < 0.30 ? 'dart' : (r < 0.55 ? 'jelly' : (r < 0.76 ? 'heavy' : (r < 0.90 ? 'mine' : 'rock')));
+  const kind = r < 0.24 ? 'dart' :
+               r < 0.44 ? 'jelly' :
+               r < 0.62 ? 'heavy' :
+               r < 0.76 ? 'mine' :
+               r < 0.88 ? 'sniper' :
+               r < 0.95 ? 'carrier' : 'rock';
   const y0 = 44 + Math.random() * (BASE_H - 108);
   const sm = mode === 'survival' ? 1.32 : 1;
   const dims = {
-    dart:  { w: 30, h: 21, vx: -3.0, hp: 1 },
-    jelly: { w: 33, h: 24, vx: -2.1, hp: 2 },
-    heavy: { w: 39, h: 24, vx: -1.5, hp: 3 + Math.floor(sec / 2) },
-    mine:  { w: 27, h: 21, vx: -2.4, hp: 1 },
-    rock:  { w: 27, h: 18, vx: -1.8, hp: 2 }
+    dart:    { w: 30, h: 21, vx: -3.1, hp: 1 },
+    jelly:   { w: 33, h: 24, vx: -2.1, hp: 2 },
+    heavy:   { w: 39, h: 24, vx: -1.5, hp: 3 + Math.floor(sec / 2) },
+    mine:    { w: 27, h: 21, vx: -2.5, hp: 1 },
+    sniper:  { w: 33, h: 15, vx: -1.7, hp: 2 },
+    carrier: { w: 42, h: 21, vx: -1.2, hp: 4 + Math.floor(sec / 2) },
+    rock:    { w: 27, h: 18, vx: -1.9, hp: 2 }
   }[kind];
 
   enemies.push({
@@ -700,24 +943,25 @@ function spawnEnemy() {
     baseY: y0,
     w: dims.w,
     h: dims.h,
-    vx: dims.vx * (1 + sec * 0.1) * sm,
+    vx: dims.vx * (1 + sec * 0.09) * sm,
     phase: Math.random() * Math.PI * 2,
     kind,
     hp: dims.hp,
-    cd: 48 + Math.floor(Math.random() * 60),
+    cd: 50 + Math.floor(Math.random() * 55),
+    warn: 0,
     flash: 0
   });
 }
 
 function maybeDropLoot(x, y) {
-  if (Math.random() > 0.34) return;
-  const pool = ['upgrade', 'drone', 'laser', 'missile', 'shield', 'bomb'];
+  if (Math.random() > 0.36) return;
+  const pool = ['upgrade', 'drone', 'laser', 'missile', 'shield', 'bomb', 'heal'];
   const type = pool[Math.floor(Math.random() * pool.length)];
   powerups.push({ x, y, vx: -2.1, r: 11, type });
 }
 
 function hitPlayer() {
-  if (player.inv > 0 || state !== 'play') return;
+  if (cheats.god || player.inv > 0 || state !== 'play') return;
   const pal = getPal();
   if (shield > 0) {
     shield--;
@@ -730,7 +974,9 @@ function hitPlayer() {
   }
   hp--;
   combo = 0;
-  gunLevel = Math.max(1, gunLevel - 1);
+  overdrive = 0;
+  overdriveTimer = 0;
+  if (!cheats.maxGun) gunLevel = Math.max(1, gunLevel - 1);
   player.inv = 80;
   root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
   addShockwave(player.x + player.w / 2, player.y + player.h / 2, 65, pal.hot);
@@ -759,9 +1005,29 @@ function destroyEnemy(en) {
   kills++;
   sectorKills++;
   combo++;
-  comboTimer = 120;
-  const mult = 1 + Math.floor(combo / 3);
-  const gain = (en.kind === 'heavy' ? 60 : 30) * sec * mult;
+  comboTimer = 125;
+
+  if (selectedShip === 'phantom' && kills % 25 === 0) {
+    shield = Math.min(3, shield + 1);
+    spawnFloatText(player.x, player.y - 10, '+1 AUTO-ESCUDO', pal.boltGlow);
+  }
+
+  overdrive = Math.min(100, overdrive + 12);
+  if (overdrive >= 100 && overdriveTimer <= 0) {
+    overdrive = 0;
+    overdriveTimer = 360;
+    setBanner('🔥 ¡HIPER-SOBRECARGA ACTIVADA!', 90);
+    sfx(960, 0.2, 'triangle', 0.14, 1480);
+  }
+
+  // Asteroide se divide en 2 fragmentos pequeños
+  if (en.kind === 'rock') {
+    enemies.push({ x: en.x, y: en.y - 8, baseY: en.y - 8, w: 15, h: 12, vx: -3.2, vy: -1.1, phase: 0, kind: 'minirock', hp: 1, cd: 999, flash: 0 });
+    enemies.push({ x: en.x, y: en.y + 8, baseY: en.y + 8, w: 15, h: 12, vx: -3.2, vy: 1.1, phase: 0, kind: 'minirock', hp: 1, cd: 999, flash: 0 });
+  }
+
+  const mult = (1 + Math.floor(combo / 3)) * (overdriveTimer > 0 ? 2 : 1) * (cheats.magnet5x ? 5 : 1);
+  const gain = (en.kind === 'heavy' || en.kind === 'carrier' ? 65 : 30) * sec * mult;
   pts += gain;
   addShockwave(en.x + en.w / 2, en.y + en.h / 2, 46, pal.accent);
   addParticles(en.x + en.w / 2, en.y + en.h / 2, 16, pal.accent, 4.8);
@@ -776,6 +1042,12 @@ function destroyEnemy(en) {
 function update() {
   frame++;
   const scrollSpd = state === 'play' ? (2.2 + sec * 0.25) : 0.8;
+
+  planet.x -= scrollSpd * 0.14;
+  if (planet.x < -planet.r * 2) {
+    planet.x = BASE_W + planet.r * 2;
+    planet.y = 90 + Math.random() * 280;
+  }
 
   stars.forEach(s => {
     s.x -= s.v * (state === 'play' ? 1.15 : 0.4);
@@ -810,13 +1082,15 @@ function update() {
   if (state !== 'play') return;
 
   runMusic();
+  if (cheats.maxGun) { gunLevel = 5; drones = 2; }
   if (fireCd > 0) fireCd--;
   if (laserTimer > 0) laserTimer--;
   if (player.inv > 0) player.inv--;
   if (bannerTimer > 0) bannerTimer--;
+  if (overdriveTimer > 0) { overdriveTimer--; if (overdriveTimer === 0) renderSubbar(); }
   if (comboTimer > 0) { comboTimer--; if (comboTimer === 0) combo = 0; }
 
-  const spd = 3.8;
+  const spd = player.speed;
   if (keys['up']) player.y = Math.max(32, player.y - spd);
   if (keys['down']) player.y = Math.min(BASE_H - player.h - 32, player.y + spd);
   if (keys['left']) player.x = Math.max(8, player.x - spd);
@@ -826,7 +1100,7 @@ function update() {
   spawnCd--;
   if (spawnCd <= 0) {
     spawnEnemy();
-    spawnCd = Math.max(18, (mode === 'survival' ? 36 : 52) - sec * 4);
+    spawnCd = Math.max(16, (mode === 'survival' || mode === 'meteor' ? 32 : 50) - sec * 3.5);
   }
 
   bullets.forEach(b => { b.x += b.vx; b.y += b.vy; });
@@ -842,8 +1116,8 @@ function update() {
     }
     if (target) {
       const ang = Math.atan2((target.y + target.h / 2) - m.y, (target.x + target.w / 2) - m.x);
-      m.vx = m.vx * 0.84 + Math.cos(ang) * 5.8 * 0.16;
-      m.vy = m.vy * 0.84 + Math.sin(ang) * 5.8 * 0.16;
+      m.vx = m.vx * 0.84 + Math.cos(ang) * 6.0 * 0.16;
+      m.vy = m.vy * 0.84 + Math.sin(ang) * 6.0 * 0.16;
     }
     m.x += m.vx; m.y += m.vy; m.life--;
     if (Math.random() < 0.7) particles.push({ x: m.x, y: m.y, vx: -1, vy: (Math.random() - 0.5), size: 2.5, life: 10, maxLife: 10, col: getPal().accent });
@@ -862,59 +1136,107 @@ function update() {
       continue;
     }
     en.x += en.vx;
+    if (en.vy) en.y += en.vy;
     en.phase += 0.065;
     if (en.kind === 'jelly') en.y = Math.max(34, Math.min(BASE_H - en.h - 34, en.baseY + Math.sin(en.phase) * 32));
-    if (en.kind === 'mine') en.y += Math.sign(player.y - en.y) * 0.75;
+    if (en.kind === 'mine') en.y += Math.sign(player.y - en.y) * 0.8;
 
     en.cd--;
-    if (en.cd <= 0 && en.x > 70 && en.x < BASE_W - 14 && en.kind !== 'rock' && en.kind !== 'mine') {
+    if (en.kind === 'sniper' && en.x < BASE_W - 20 && en.x > 90) {
+      if (en.cd === 28) en.warn = 28;
+      if (en.warn > 0) en.warn--;
+      if (en.cd <= 0) {
+        en.cd = 95;
+        eBullets.push({ x: en.x, y: en.y + en.h / 2, vx: -7.5, vy: 0, w: 14, h: 4 });
+        sfx(920, 0.08, 'sawtooth', 0.06, 300);
+      }
+    } else if (en.kind === 'carrier' && en.cd <= 0 && en.x > 110 && en.x < BASE_W - 20) {
+      en.cd = 110;
+      enemies.push({ x: en.x, y: en.y + 4, baseY: en.y, w: 27, h: 21, vx: -2.6, phase: 0, kind: 'mine', hp: 1, cd: 999, flash: 0 });
+    } else if (en.cd <= 0 && en.x > 70 && en.x < BASE_W - 14 && !['rock', 'minirock', 'mine', 'sniper', 'carrier'].includes(en.kind)) {
       en.cd = Math.max(38, 86 - sec * 5);
       eBullets.push({ x: en.x, y: en.y + en.h / 2, vx: -(3.6 + sec * 0.22), vy: 0, w: 8, h: 4 });
     }
+
     if (boxHit(player, en)) {
-      enemies.splice(i, 1);
-      hitPlayer();
+      if (cheats.god) {
+        en.hp = 0;
+        destroyEnemy(en);
+        enemies.splice(i, 1);
+      } else {
+        enemies.splice(i, 1);
+        hitPlayer();
+      }
       continue;
     }
-    if (en.x + en.w < 0) enemies.splice(i, 1);
+    if (en.x + en.w < -20) enemies.splice(i, 1);
   }
 
-  if (boss) {
-    if (boss.flash > 0) boss.flash--;
-    boss.y += boss.vy;
-    if (boss.y <= 34 || boss.y + boss.h >= BASE_H - 34) boss.vy *= -1;
-    boss.cd--;
-    if (boss.cd <= 0) {
-      boss.cd = Math.max(22, 46 - sec * 3);
-      const spread = sec % 2 === 0 ? [-2.4, -1.0, 0, 1.0, 2.4] : [-1.8, -0.6, 0.6, 1.8];
-      spread.forEach(vy => {
-        eBullets.push({ x: boss.x, y: boss.y + boss.h / 2, vx: -4.4, vy, w: 9, h: 5 });
-      });
+  // Animación de destrucción encadenada de jefe
+  if (bossDyingTimer > 0 && boss) {
+    bossDyingTimer--;
+    if (bossDyingTimer % 6 === 0) {
+      const rx = boss.x + Math.random() * boss.w;
+      const ry = boss.y + Math.random() * boss.h;
+      addParticles(rx, ry, 18, getPal().accent, 5.5);
+      addShockwave(rx, ry, 55, getPal().hot);
+      boomSfx(false);
     }
-    if (boxHit(player, boss)) hitPlayer();
-    if (boss && boss.hp <= 0) {
+    if (bossDyingTimer === 0) {
       const pal = getPal();
-      const bonus = 600 * sec;
+      const bonus = (750 * sec) * (cheats.magnet5x ? 5 : 1);
       pts += bonus;
       boomSfx(true);
       root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
-      addShockwave(boss.x + boss.w / 2, boss.y + boss.h / 2, 195, pal.accent);
-      addParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, 48, pal.accent, 6.5);
+      addShockwave(boss.x + boss.w / 2, boss.y + boss.h / 2, 210, pal.accent);
+      addParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, 55, pal.accent, 6.8);
       spawnFloatText(boss.x, boss.y, `JEFE +${bonus}`, pal.accent);
       bombs = Math.min(5, bombs + 1);
       hp = Math.min(maxHp, hp + 1);
       boss = null;
       sectorKills = 0;
       sec++;
-      setBanner(`SECTOR ${sec}: ${SECTORS[(sec - 1) % SECTORS.length]}`, 125);
+      const nextS = SECTORS[(sec - 1) % SECTORS.length];
+      setBanner(`SECTOR ${sec}: ${nextS.name}`, 125);
       if (mode === 'bossrush') spawnBoss();
       updateHud();
+    }
+  } else if (boss) {
+    if (boss.flash > 0) boss.flash--;
+    boss.y += boss.vy;
+    if (boss.y <= 34 || boss.y + boss.h >= BASE_H - 34) boss.vy *= -1;
+    boss.cd--;
+    if (boss.laserWarn > 0) boss.laserWarn--;
+    if (boss.laserActive > 0) {
+      boss.laserActive--;
+      const by = boss.y + boss.h / 2;
+      if (player.y + player.h >= by - 7 && player.y <= by + 7) hitPlayer();
+    }
+    if (boss.cd <= 0) {
+      boss.cd = Math.max(22, 46 - sec * 2.5);
+      if (boss.pattern === 'laser' && Math.random() < 0.35) {
+        boss.laserWarn = 30;
+        setTimeout(() => { if (boss) boss.laserActive = 16; }, 480);
+      } else if (boss.pattern === 'swarm' && enemies.length < 5) {
+        enemies.push({ x: boss.x, y: boss.y + 10, baseY: boss.y, w: 27, h: 21, vx: -2.8, phase: 0, kind: 'mine', hp: 1, cd: 999, flash: 0 });
+      } else {
+        const spread = boss.pattern === 'omega' ? [-2.8, -1.5, -0.5, 0.5, 1.5, 2.8] :
+                       sec % 2 === 0 ? [-2.4, -1.0, 0, 1.0, 2.4] : [-1.8, -0.6, 0.6, 1.8];
+        spread.forEach(vy => {
+          eBullets.push({ x: boss.x, y: boss.y + boss.h / 2, vx: -4.5, vy, w: 9, h: 5 });
+        });
+      }
+    }
+    if (boxHit(player, boss)) hitPlayer();
+    if (boss && boss.hp <= 0 && bossDyingTimer === 0) {
+      bossDyingTimer = 36;
+      eBullets = [];
     }
   }
 
   const shots = [
     ...bullets.map(b => ({ ref: b, arr: bullets, dmg: b.dmg, w: 10, h: 4 })),
-    ...missiles.map(m => ({ ref: m, arr: missiles, dmg: 2.5, w: 12, h: 6 }))
+    ...missiles.map(m => ({ ref: m, arr: missiles, dmg: m.dmg, w: 12, h: 6 }))
   ];
   for (const s of shots) {
     const idx = s.arr.indexOf(s.ref);
@@ -935,11 +1257,12 @@ function update() {
         break;
       }
     }
-    if (!used && boss && boxHit(hitBox, boss)) {
-      boss.hp -= s.dmg;
+    if (!used && boss && bossDyingTimer === 0 && boxHit(hitBox, boss)) {
+      const bDmg = cheats.instakill ? Math.ceil(boss.maxHp * 0.25) : s.dmg;
+      boss.hp -= bDmg;
       boss.flash = 3;
       used = true;
-      pts += 20;
+      pts += 20 * (cheats.magnet5x ? 5 : 1);
       addParticles(s.ref.x, s.ref.y, 6, getPal().accent, 3.5);
       sfx(380, 0.04, 'square', 0.05);
       updateHud();
@@ -956,7 +1279,13 @@ function update() {
 
   for (let i = powerups.length - 1; i >= 0; i--) {
     const p = powerups[i];
-    p.x += p.vx;
+    if (cheats.magnet5x) {
+      const ang = Math.atan2((player.y + player.h / 2) - p.y, (player.x + player.w / 2) - p.x);
+      p.x += Math.cos(ang) * 5.2;
+      p.y += Math.sin(ang) * 5.2;
+    } else {
+      p.x += p.vx;
+    }
     const pBox = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
     if (boxHit(player, pBox)) {
       const pal = getPal();
@@ -964,12 +1293,13 @@ function update() {
       vib(28);
       stepMission('powerups', 1);
       addShockwave(p.x, p.y, 44, pal.accent);
-      if (p.type === 'upgrade') { gunLevel = Math.min(4, gunLevel + 1); spawnFloatText(p.x, p.y, `CAÑÓN LV.${gunLevel}`, pal.accent); }
+      if (p.type === 'upgrade') { gunLevel = Math.min(5, gunLevel + 1); spawnFloatText(p.x, p.y, `CAÑÓN LV.${gunLevel}`, pal.accent); }
       else if (p.type === 'drone') { drones = Math.min(2, drones + 1); spawnFloatText(p.x, p.y, '+1 DRON ESCOLTA', pal.accent); }
-      else if (p.type === 'laser') { specialWeapon = 'laser'; specialAmmo = 10; spawnFloatText(p.x, p.y, 'HIPER-LÁSER', pal.accent); }
-      else if (p.type === 'missile') { specialWeapon = 'missile'; specialAmmo = 14; spawnFloatText(p.x, p.y, 'MISILES GUIADOS', pal.accent); }
+      else if (p.type === 'laser') { specialWeapon = 'laser'; specialAmmo = 12; spawnFloatText(p.x, p.y, 'HIPER-LÁSER', pal.accent); }
+      else if (p.type === 'missile') { specialWeapon = 'missile'; specialAmmo = 16; spawnFloatText(p.x, p.y, 'MISILES GUIADOS', pal.accent); }
       else if (p.type === 'shield') { shield = Math.min(3, shield + 2); spawnFloatText(p.x, p.y, 'ESCUDO ENERGÍA', pal.boltGlow); }
       else if (p.type === 'bomb') { bombs = Math.min(5, bombs + 1); spawnFloatText(p.x, p.y, '+1 BOMBA NOVA', pal.hot); }
+      else if (p.type === 'heal') { hp = Math.min(maxHp, hp + 1); spawnFloatText(p.x, p.y, '+1 VIDA', '#22c55e'); }
       updateHud();
       powerups.splice(i, 1);
       continue;
@@ -989,13 +1319,23 @@ function draw() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-  const neb = ctx.createRadialGradient(BASE_W * 0.65, BASE_H * 0.45, 20, BASE_W * 0.65, BASE_H * 0.45, 210);
+  const neb = ctx.createRadialGradient(BASE_W * 0.65, BASE_H * 0.45, 20, BASE_W * 0.65, BASE_H * 0.45, 220);
   neb.addColorStop(0, pal.nebula);
   neb.addColorStop(1, 'transparent');
   ctx.fillStyle = neb;
   ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-  // 2. Estrellas en 3 planos de paralaje
+  // 2. Planeta lejano con anillo
+  ctx.save();
+  ctx.fillStyle = pal.planet;
+  ctx.beginPath(); ctx.arc(planet.x, planet.y, planet.r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = pal.planetRing;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(planet.x, planet.y, planet.r * 1.65, planet.r * 0.35, -0.25, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // 3. Estrellas paralaje
   stars.forEach(s => {
     ctx.fillStyle = pal.boltGlow;
     ctx.globalAlpha = s.a;
@@ -1003,7 +1343,7 @@ function draw() {
   });
   ctx.globalAlpha = 1;
 
-  // 3. Terreno / Trinchera superior e inferior
+  // 4. Terreno / Trinchera
   ctx.fillStyle = pal.terrain;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -1023,7 +1363,7 @@ function draw() {
   ctx.fill();
   ctx.stroke();
 
-  // 4. Modo aditivo para láseres, proyectiles, escudos y explosiones
+  // 5. Láseres, balas y explosiones aditivas
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
 
@@ -1031,14 +1371,14 @@ function draw() {
     const by = Math.floor(player.y + player.h / 2);
     ctx.fillStyle = pal.boltGlow;
     ctx.globalAlpha = 0.45;
-    ctx.fillRect(player.x + player.w, by - 7, BASE_W - player.x - player.w, 14);
+    ctx.fillRect(player.x + player.w, by - 8, BASE_W - player.x - player.w, 16);
     ctx.globalAlpha = 1;
     ctx.fillStyle = pal.bolt;
-    ctx.fillRect(player.x + player.w, by - 2.5, BASE_W - player.x - player.w, 5);
+    ctx.fillRect(player.x + player.w, by - 3, BASE_W - player.x - player.w, 6);
   }
 
   bullets.forEach(b => {
-    ctx.fillStyle = pal.boltGlow;
+    ctx.fillStyle = overdriveTimer > 0 ? pal.accent : pal.boltGlow;
     ctx.fillRect(b.x - 6, b.y - 2.5, 12, 5);
     ctx.fillStyle = pal.bolt;
     ctx.fillRect(b.x - 4, b.y - 1, 9, 2);
@@ -1074,20 +1414,26 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.restore();
 
-  // 5. Nave del jugador, propulsores y drones
+  // 6. Nave del jugador, drones y escudos / aura Dios
   if (state !== 'menu' && !(player.inv > 0 && Math.floor(player.inv / 4) % 2 === 0)) {
-    const flameW = 8 + (frame % 4) * 3;
-    ctx.fillStyle = pal.boltGlow;
+    const flameW = 9 + (frame % 4) * 3;
+    ctx.fillStyle = overdriveTimer > 0 ? pal.accent : pal.boltGlow;
     ctx.fillRect(player.x - flameW, player.y + player.h / 2 - 3, flameW, 6);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(player.x - flameW * 0.5, player.y + player.h / 2 - 1.5, flameW * 0.5, 3);
 
-    drawPixelGrid(SPR_PLAYER, player.x, player.y, 3, pal.ship, false);
+    drawPixelGrid(SHIP_SPRITES[selectedShip], player.x, player.y, 3, pal.ship, false);
 
     if (drones >= 1) drawPixelGrid(SPR_DRONE, player.x + 12, player.y - 15, 2, pal.ship, false);
     if (drones >= 2) drawPixelGrid(SPR_DRONE, player.x + 12, player.y + player.h + 9, 2, pal.ship, false);
 
-    if (shield > 0) {
+    if (cheats.god || overdriveTimer > 0) {
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 26 + Math.sin(frame * 0.25) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (shield > 0) {
       ctx.strokeStyle = pal.boltGlow;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1096,16 +1442,37 @@ function draw() {
     }
   }
 
-  // 6. Enemigos y Jefe
+  // 7. Enemigos + miras láser francotirador
   enemies.forEach(en => {
-    const map = { dart: SPR_DART, jelly: SPR_JELLY, heavy: SPR_HEAVY, mine: SPR_MINE, rock: SPR_ROCK };
-    const cm = en.kind === 'heavy' ? pal.heavy : pal.enemy;
+    if (en.kind === 'sniper' && en.warn > 0) {
+      ctx.strokeStyle = pal.hot;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(en.x, en.y + en.h / 2); ctx.lineTo(0, en.y + en.h / 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    const map = { dart: SPR_DART, jelly: SPR_JELLY, heavy: SPR_HEAVY, mine: SPR_MINE, rock: SPR_ROCK, minirock: SPR_MINI_ROCK, sniper: SPR_SNIPER, carrier: SPR_CARRIER };
+    const cm = (en.kind === 'heavy' || en.kind === 'carrier') ? pal.heavy : pal.enemy;
     drawPixelGrid(map[en.kind], en.x, en.y, 3, cm, en.flash > 0);
   });
 
+  // 8. Jefe + rayo de jefe + barra HP
   if (boss) {
+    if (boss.laserWarn > 0) {
+      ctx.strokeStyle = pal.hot;
+      ctx.globalAlpha = 0.6;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(boss.x, boss.y + boss.h / 2); ctx.lineTo(0, boss.y + boss.h / 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    if (boss.laserActive > 0) {
+      const by = boss.y + boss.h / 2;
+      ctx.fillStyle = pal.hot;
+      ctx.fillRect(0, by - 7, boss.x, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, by - 2.5, boss.x, 5);
+    }
     drawPixelGrid(SPR_BOSS, boss.x, boss.y, 4, pal.boss, boss.flash > 0);
-    // Barra de vida segmentada del jefe
     const bx = 24, bw = BASE_W - 48;
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.fillRect(bx, 10, bw, 9);
@@ -1116,7 +1483,7 @@ function draw() {
     ctx.fillRect(bx + 1, 11, (bw - 2) * Math.max(0, boss.hp / boss.maxHp), 7);
   }
 
-  // 7. Cápsulas de mejoras
+  // 9. Núcleos
   powerups.forEach(p => {
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
@@ -1124,13 +1491,13 @@ function draw() {
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = pal.accent;
-    ctx.font = 'bold 11px monospace';
+    ctx.font = 'bold 10.5px monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const labels = { upgrade: 'UP', drone: 'DR', laser: 'LZ', missile: 'MS', shield: 'SH', bomb: 'NV' };
+    const labels = { upgrade: 'UP', drone: 'DR', laser: 'LZ', missile: 'MS', shield: 'SH', bomb: 'NV', heal: '+1' };
     ctx.fillText(labels[p.type] || '+', p.x, p.y + 0.5);
   });
 
-  // 8. Textos flotantes, racha y alertas
+  // 10. Textos flotantes, barra de sobrecarga y banners
   floatTexts.forEach(ft => {
     ctx.globalAlpha = Math.min(1, ft.life / 20);
     ctx.fillStyle = ft.col;
@@ -1139,6 +1506,15 @@ function draw() {
     ctx.fillText(ft.txt, ft.x, ft.y);
   });
   ctx.globalAlpha = 1;
+
+  if (state === 'play') {
+    // Barra de Hiper-Sobrecarga en esquina inferior izquierda del lienzo
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(10, BASE_H - 14, 92, 6);
+    ctx.fillStyle = overdriveTimer > 0 ? pal.hot : pal.accent;
+    const pct = overdriveTimer > 0 ? (overdriveTimer / 360) : (overdrive / 100);
+    ctx.fillRect(10, BASE_H - 14, 92 * pct, 6);
+  }
 
   if (combo >= 2 && state === 'play') {
     ctx.fillStyle = pal.accent;
@@ -1149,7 +1525,7 @@ function draw() {
 
   if (bannerTimer > 0 && state === 'play') {
     ctx.fillStyle = pal.accent;
-    ctx.font = 'bold 14px monospace';
+    ctx.font = 'bold 13.5px monospace';
     ctx.textAlign = 'center';
     ctx.fillText(banner, BASE_W / 2, 46);
   }
@@ -1170,7 +1546,56 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// --- CONTROL TÁCTIL DIRECTO EN PANTALLA (ARRASTRE) + BOTONES ---
+// --- EVENTOS DE TRUCOS CON CHULITOS ---
+function openCheatsModal() {
+  prevState = state;
+  if (state === 'play') state = 'pause';
+  document.getElementById('cheatsModal').classList.remove('hide');
+}
+function closeCheatsModal() {
+  document.getElementById('cheatsModal').classList.add('hide');
+  if (prevState === 'play') state = 'play';
+}
+
+document.getElementById('menuCheatBtn').addEventListener('click', openCheatsModal);
+document.getElementById('hudCheatBtn').addEventListener('click', openCheatsModal);
+document.getElementById('closeCheatsBtn').addEventListener('click', closeCheatsModal);
+
+document.querySelectorAll('.cheat-item').forEach(item => {
+  item.addEventListener('click', () => {
+    ensureAudio();
+    const k = item.dataset.cheat;
+    cheats[k] = !cheats[k];
+    sfx(cheats[k] ? 880 : 420, 0.08, 'triangle', 0.1);
+    saveCheats();
+  });
+});
+
+document.getElementById('allCheatsOn').addEventListener('click', () => {
+  ensureAudio();
+  Object.keys(cheats).forEach(k => { cheats[k] = true; });
+  sfx(1040, 0.12, 'triangle', 0.12);
+  saveCheats();
+});
+
+document.getElementById('allCheatsOff').addEventListener('click', () => {
+  ensureAudio();
+  Object.keys(cheats).forEach(k => { cheats[k] = false; });
+  sfx(340, 0.1, 'triangle', 0.1);
+  saveCheats();
+});
+
+// --- SELECTOR DE NAVES ---
+document.querySelectorAll('.ship-card').forEach(card => {
+  card.addEventListener('click', () => {
+    ensureAudio();
+    selectedShip = card.dataset.ship;
+    document.querySelectorAll('.ship-card').forEach(c => c.classList.toggle('sel', c === card));
+    sfx(680, 0.07, 'square', 0.08);
+  });
+});
+
+// --- CONTROL TÁCTIL DIRECTO EN PANTALLA + BOTONES ---
 let dragActive = false, dragOffsetX = 0, dragOffsetY = 0;
 function canvasPos(e) {
   const rect = cv.getBoundingClientRect();
@@ -1263,6 +1688,7 @@ window.addEventListener('keyup', e => {
   if (e.key === ' ') keys['fire'] = false;
 });
 
+saveCheats();
 updateHud();
 loop();
 </script>
