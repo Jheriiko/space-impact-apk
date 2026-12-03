@@ -1,8 +1,8 @@
 {
   "name": "space-impact-apk",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
-  "description": "Space Impact vertical ascent mission edition with 10 color-battery weapons and mothership repair",
+  "description": "Space Impact vertical ascent mission edition with micro-textured surfaces, 10 color-battery weapons and mothership repair",
   "scripts": {
     "cap:sync": "npx cap sync android",
     "cap:add:android": "npx cap add android"

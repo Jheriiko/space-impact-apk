@@ -88,6 +88,14 @@ function resizeCanvas() {
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
+// Hash determinista para micro-texturas sin parpadeo frame a frame
+function hash2D(x, y, seed = 1337) {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
 const state = {
   missionIndex: 0,
   elapsedSec: 0,
@@ -466,6 +474,29 @@ function update(dt, nowMs) {
       : `Nodriza: ${Math.round(p.hull)}%`;
 }
 
+function drawMicroGrain(cellSize, alphaScale, seed) {
+  const cols = Math.ceil(canvas.width / cellSize);
+  const rows = Math.ceil(canvas.height / cellSize) + 2;
+  const shiftRows = Math.floor(state.scrollOffset / cellSize);
+  const subOffset = state.scrollOffset % cellSize;
+
+  for (let r = -1; r < rows; r++) {
+    const worldR = r + shiftRows;
+    const py = r * cellSize + subOffset;
+    for (let c = 0; c < cols; c++) {
+      const h = hash2D(c, worldR, seed);
+      if (h > 0.62) {
+        const px = c * cellSize;
+        const shade = (h - 0.62) * 2.6 * alphaScale;
+        ctx.fillStyle = h > 0.82
+          ? `rgba(255, 248, 230, ${Math.min(0.18, shade)})`
+          : `rgba(10, 8, 6, ${Math.min(0.24, shade)})`;
+        ctx.fillRect(px, py, cellSize * 0.72, cellSize * 0.72);
+      }
+    }
+  }
+}
+
 function drawScenario(m) {
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
   grad.addColorStop(0, m.bgTop);
@@ -473,12 +504,22 @@ function drawScenario(m) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  // Micro-textura granular continua según entorno
+  if (m.environment === "land") {
+    drawMicroGrain(14, 0.16, 101);
+  } else if (m.environment === "air") {
+    drawMicroGrain(18, 0.10, 202);
+  } else if (m.environment === "mixed") {
+    drawMicroGrain(15, 0.14, 303);
+  } else {
+    drawMicroGrain(16, 0.12, 404);
+  }
+
   const spacing = 72;
   const offset = state.scrollOffset % spacing;
 
   if (m.environment === "land" || m.environment === "mixed") {
-    // Franjas laterales de camino/cañón y rocas que bajan
-    ctx.fillStyle = "rgba(35, 18, 10, 0.55)";
+    ctx.fillStyle = "rgba(32, 16, 9, 0.65)";
     ctx.fillRect(0, 0, 18, canvas.height);
     ctx.fillRect(canvas.width - 18, 0, 18, canvas.height);
 
@@ -486,28 +527,43 @@ function drawScenario(m) {
       ctx.fillStyle = "rgba(255, 175, 90, 0.14)";
       ctx.fillRect(canvas.width * 0.5 - 3, y, 6, 26);
 
-      ctx.fillStyle = "rgba(80, 42, 22, 0.65)";
+      // Micro-detalles de guijarros y vetas en bordes
+      ctx.fillStyle = "rgba(95, 50, 26, 0.78)";
       ctx.beginPath();
       ctx.arc(32, y + 18, 12, 0, Math.PI * 2);
       ctx.arc(canvas.width - 32, y + 44, 14, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 196, 130, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(24, y + 16);
+      ctx.lineTo(39, y + 21);
+      ctx.moveTo(canvas.width - 40, y + 42);
+      ctx.lineTo(canvas.width - 24, y + 47);
+      ctx.stroke();
     }
   }
 
   if (m.environment === "air" || m.environment === "mixed") {
-    // Nubes y corrientes de altura
     for (let y = offset - spacing; y < canvas.height + spacing; y += spacing) {
       ctx.fillStyle = "rgba(220, 242, 255, 0.12)";
       ctx.beginPath();
       ctx.ellipse(canvas.width * 0.25, y + 12, 28, 10, 0, 0, Math.PI * 2);
       ctx.ellipse(canvas.width * 0.78, y + 36, 34, 12, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width * 0.15, y + 26);
+      ctx.lineTo(canvas.width * 0.35, y + 26);
+      ctx.stroke();
     }
   }
 
   if (m.environment === "water") {
-    // Ondas marinas y burbujas ascendentes/descendentes
-    ctx.strokeStyle = "rgba(90, 220, 255, 0.18)";
+    ctx.strokeStyle = "rgba(90, 220, 255, 0.2)";
     ctx.lineWidth = 2;
     for (let y = offset - spacing; y < canvas.height + spacing; y += spacing) {
       ctx.beginPath();
@@ -517,7 +573,21 @@ function drawScenario(m) {
         else ctx.lineTo(x, wy);
       }
       ctx.stroke();
+
+      // Micro-destellos cáusticos sobre las ondas
+      ctx.fillStyle = "rgba(165, 243, 252, 0.16)";
+      ctx.beginPath();
+      ctx.arc(canvas.width * 0.35, y + 8, 3, 0, Math.PI * 2);
+      ctx.arc(canvas.width * 0.72, y + 22, 2.5, 0, Math.PI * 2);
+      ctx.fill();
     }
+  }
+}
+
+function drawRivets(points, color = "rgba(255,255,255,0.45)") {
+  ctx.fillStyle = color;
+  for (const [rx, ry] of points) {
+    ctx.fillRect(rx - 1.2, ry - 1.2, 2.4, 2.4);
   }
 }
 
@@ -528,15 +598,19 @@ function drawPlayer(p, m) {
   const healthyAndBright = p.hull >= 85 && !p.destroyedState;
   if (healthyAndBright) {
     ctx.shadowColor = m.accent;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 18;
   }
 
-  // Estela de propulsión
-  ctx.fillStyle = p.destroyedState ? "#78716c" : "#38bdf8";
+  // Estela térmica detallada de propulsión
+  const plumeGrad = ctx.createLinearGradient(0, p.radius, 0, p.radius + 16);
+  plumeGrad.addColorStop(0, p.destroyedState ? "#a8a29e" : "#ffffff");
+  plumeGrad.addColorStop(0.45, p.destroyedState ? "#78716c" : "#38bdf8");
+  plumeGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = plumeGrad;
   ctx.beginPath();
   ctx.moveTo(-7, p.radius + 2);
   ctx.lineTo(7, p.radius + 2);
-  ctx.lineTo(0, p.radius + 14 + Math.sin(state.scrollOffset * 0.4) * 3);
+  ctx.lineTo(0, p.radius + 15 + Math.sin(state.scrollOffset * 0.4) * 3);
   ctx.closePath();
   ctx.fill();
 
@@ -544,14 +618,20 @@ function drawPlayer(p, m) {
   const trimFill = p.destroyedState ? "#ef4444" : "#f8fafc";
 
   if (p.form === "vehicle") {
-    // Ruedas laterales
+    // Ruedas laterales con micro-tacos de tracción
     ctx.fillStyle = "#18181b";
     ctx.fillRect(-p.radius - 4, -14, 6, 10);
     ctx.fillRect(-p.radius - 4, 6, 6, 10);
     ctx.fillRect(p.radius - 2, -14, 6, 10);
     ctx.fillRect(p.radius - 2, 6, 6, 10);
 
-    // Chasis blindado y cañón frontal
+    ctx.fillStyle = "#71717a";
+    for (const wy of [-12, -8, 8, 12]) {
+      ctx.fillRect(-p.radius - 4, wy, 6, 1.5);
+      ctx.fillRect(p.radius - 2, wy, 6, 1.5);
+    }
+
+    // Chasis blindado con panelado y remaches
     ctx.fillStyle = bodyFill;
     ctx.strokeStyle = trimFill;
     ctx.lineWidth = 2;
@@ -560,25 +640,52 @@ function drawPlayer(p, m) {
     ctx.fill();
     ctx.stroke();
 
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-p.radius + 7, -p.radius + 9, (p.radius - 7) * 2, (p.radius - 7) * 2);
+    drawRivets([
+      [-p.radius + 5, -p.radius + 7],
+      [p.radius - 5, -p.radius + 7],
+      [-p.radius + 5, p.radius - 3],
+      [p.radius - 5, p.radius - 3]
+    ]);
+
+    // Cañón con bocacha
     ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(-3, -p.radius - 8, 6, 14);
+    ctx.fillRect(-3, -p.radius - 9, 6, 15);
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(-4, -p.radius - 10, 8, 3);
   } else if (p.form === "robot") {
-    // Hombreras, cabeza/visor y torso
+    // Hombreras articuladas con pernos
     ctx.fillStyle = "#334155";
     ctx.fillRect(-p.radius - 4, -10, 8, 16);
     ctx.fillRect(p.radius - 4, -10, 8, 16);
+    drawRivets([
+      [-p.radius, -6],
+      [-p.radius, 2],
+      [p.radius, -6],
+      [p.radius, 2]
+    ]);
 
+    // Torso con costillas y rejilla
     ctx.fillStyle = bodyFill;
     ctx.strokeStyle = trimFill;
     ctx.lineWidth = 2;
     ctx.fillRect(-p.radius * 0.75, -p.radius * 0.75, p.radius * 1.5, p.radius * 1.5);
     ctx.strokeRect(-p.radius * 0.75, -p.radius * 0.75, p.radius * 1.5, p.radius * 1.5);
 
-    // Visor
+    ctx.fillStyle = "rgba(15, 23, 42, 0.4)";
+    for (const ry of [2, 7, 12]) {
+      ctx.fillRect(-11, ry, 22, 2);
+    }
+
+    // Visor segmentado
     ctx.fillStyle = p.destroyedState ? "#991b1b" : "#22d3ee";
-    ctx.fillRect(-10, -10, 20, 7);
+    ctx.fillRect(-10, -11, 20, 7);
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.fillRect(-8, -10, 6, 2);
   } else {
-    // Nave con alas y cabina
+    // Nave con alas, líneas de fuselaje y cabina con reflejo especular
     ctx.fillStyle = bodyFill;
     ctx.strokeStyle = trimFill;
     ctx.lineWidth = 2;
@@ -592,13 +699,26 @@ function drawPlayer(p, m) {
     ctx.fill();
     ctx.stroke();
 
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.42)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-10, 4);
+    ctx.lineTo(-3, -6);
+    ctx.moveTo(10, 4);
+    ctx.lineTo(3, -6);
+    ctx.stroke();
+
     ctx.fillStyle = "#38bdf8";
     ctx.beginPath();
     ctx.ellipse(0, -2, 5, 9, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.beginPath();
+    ctx.ellipse(-1.5, -5, 1.8, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Grietas visibles si está dañada o destruida
+  // Grietas ramificadas visibles si está dañada o destruida
   if (p.hull < 65 || p.destroyedState) {
     ctx.strokeStyle = "#1c1917";
     ctx.lineWidth = 2;
@@ -606,6 +726,8 @@ function drawPlayer(p, m) {
     ctx.moveTo(-6, -6);
     ctx.lineTo(3, 2);
     ctx.lineTo(-2, 9);
+    ctx.moveTo(3, 2);
+    ctx.lineTo(9, 6);
     ctx.stroke();
   }
 
@@ -616,24 +738,33 @@ function drawEnemy(e) {
   ctx.save();
   ctx.translate(e.x, e.y);
 
-  // Alas/soporte del enemigo
   ctx.strokeStyle = e.dropColor;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-e.radius - 4, -4);
-  ctx.lineTo(e.radius + 4, -4);
+  ctx.moveTo(-e.radius - 5, -4);
+  ctx.lineTo(e.radius + 5, -4);
   ctx.stroke();
 
-  // Cuerpo y núcleo de color de batería
   ctx.fillStyle = "#1e293b";
   ctx.beginPath();
   ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
+  // Anillo interior y ranuras de disipación
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, 0, e.radius * 0.65, 0, Math.PI * 2);
+  ctx.stroke();
+
   ctx.fillStyle = e.dropColor;
   ctx.beginPath();
   ctx.arc(0, 2, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.beginPath();
+  ctx.arc(-2, 0, 2.2, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -650,13 +781,16 @@ function drawPickup(pk) {
   ctx.fill();
   ctx.stroke();
 
-  // Borne superior de batería
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#e2e8f0";
   ctx.fillRect(-4, -14, 8, 3);
 
-  // Nivel interno
+  // Celdas graduadas de carga interna
   ctx.fillStyle = pk.color;
-  ctx.fillRect(-6, -6, 12, 13);
+  ctx.fillRect(-6, -6, 12, 5);
+  ctx.fillRect(-6, 1, 12, 6);
+
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fillRect(-7, -9, 2, 18);
   ctx.restore();
 }
 
@@ -684,6 +818,12 @@ function draw() {
     ctx.fill();
     ctx.stroke();
 
+    ctx.strokeStyle = "rgba(255, 149, 0, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.radius * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.fillStyle = "#ff9500";
     ctx.beginPath();
     ctx.arc(0, 0, 14, 0, Math.PI * 2);
@@ -702,6 +842,8 @@ function draw() {
     ctx.beginPath();
     ctx.roundRect(bl.x - 3, bl.y - 8, 6, 16, 3);
     ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillRect(bl.x - 1, bl.y - 6, 2, 12);
   }
 
   drawPlayer(state.player, m);
