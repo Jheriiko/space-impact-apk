@@ -24,8 +24,8 @@ const MISSIONS = [
     enemyHp: 38,
     enemySpeedY: 1.25,
     bossHp: 190,
-    bgTop: "#2a1710",
-    bgBottom: "#593019",
+    bgTop: "#24130d",
+    bgBottom: "#542c16",
     accent: "#ff9500"
   },
   {
@@ -40,8 +40,8 @@ const MISSIONS = [
     enemyHp: 44,
     enemySpeedY: 1.5,
     bossHp: 230,
-    bgTop: "#0c2240",
-    bgBottom: "#2b6cb0",
+    bgTop: "#0a1e38",
+    bgBottom: "#255d99",
     accent: "#5ac8fa"
   },
   {
@@ -56,8 +56,8 @@ const MISSIONS = [
     enemyHp: 50,
     enemySpeedY: 1.6,
     bossHp: 270,
-    bgTop: "#1a122e",
-    bgBottom: "#3d2459",
+    bgTop: "#170f29",
+    bgBottom: "#382052",
     accent: "#bf5af2"
   },
   {
@@ -72,8 +72,8 @@ const MISSIONS = [
     enemyHp: 54,
     enemySpeedY: 1.4,
     bossHp: 310,
-    bgTop: "#061e2b",
-    bgBottom: "#0e4d64",
+    bgTop: "#051a26",
+    bgBottom: "#0c455c",
     accent: "#28cd41"
   }
 ];
@@ -104,14 +104,14 @@ const state = {
   weapons: JSON.parse(JSON.stringify(WEAPONS_10)),
   player: {
     x: canvas.width * 0.5,
-    y: canvas.height * 0.72,
+    y: canvas.height * 0.66,
     vx: 0,
     vy: 0,
     form: "vehicle",
     hull: 100,
     maxHull: 100,
     destroyedState: false,
-    radius: 22
+    radius: 24
   },
   input: { ax: 0, ay: 0, firing: false },
   bullets: [],
@@ -128,9 +128,9 @@ function getMission() {
 }
 
 function getFormPhysics(form) {
-  if (form === "vehicle") return { accel: 0.42, drag: 0.90, mass: 1.35, radius: 22 };
-  if (form === "robot") return { accel: 0.38, drag: 0.88, mass: 1.5, radius: 24 };
-  return { accel: 0.48, drag: 0.92, mass: 1.0, radius: 20 };
+  if (form === "vehicle") return { accel: 0.42, drag: 0.90, mass: 1.35, radius: 24 };
+  if (form === "robot") return { accel: 0.38, drag: 0.88, mass: 1.5, radius: 26 };
+  return { accel: 0.48, drag: 0.92, mass: 1.0, radius: 22 };
 }
 
 function setPlayerForm(nextForm) {
@@ -209,16 +209,18 @@ function spawnEnemy(nowMs) {
   state.lastSpawnMs = nowMs;
   if (state.bossSpawned) return;
 
-  const margin = 36;
+  const margin = 40;
   const x = margin + Math.random() * Math.max(60, canvas.width - margin * 2);
   const wObj = state.weapons[Math.floor(Math.random() * state.weapons.length)];
+  const kinds = ["interceptor", "turret_drone", "pod"];
   state.enemies.push({
     x,
-    y: -28,
-    vx: (Math.random() - 0.5) * 0.9,
+    y: -30,
+    vx: (Math.random() - 0.5) * 0.95,
     vy: m.enemySpeedY,
     hp: m.enemyHp,
-    radius: 20,
+    radius: 22,
+    kind: kinds[Math.floor(Math.random() * kinds.length)],
     dropColor: wObj.color,
     dropWeaponId: wObj.id
   });
@@ -229,12 +231,12 @@ function spawnBoss() {
   state.bossSpawned = true;
   state.boss = {
     x: canvas.width * 0.5,
-    y: 95,
+    y: 105,
     vx: 1.4,
     vy: 0,
     hp: m.bossHp,
     maxHp: m.bossHp,
-    radius: 38
+    radius: 40
   };
 }
 
@@ -247,7 +249,7 @@ function spawnPickupsOnKill(x, y, enemyVel, dropColor, dropWeaponId) {
     y,
     vx: (enemyVel.vx || 0) * 0.4,
     vy: 1.15,
-    radius: 11,
+    radius: 12,
     amount: 34
   });
 
@@ -255,11 +257,11 @@ function spawnPickupsOnKill(x, y, enemyVel, dropColor, dropWeaponId) {
     state.pickups.push({
       kind: "repair",
       color: "#00ffcc",
-      x: x + 16,
+      x: x + 18,
       y,
       vx: 0.3,
       vy: 1.0,
-      radius: 11,
+      radius: 12,
       amount: state.player.destroyedState ? 28 : 16
     });
   }
@@ -288,7 +290,7 @@ function fireWeapon(nowMs) {
   const p = state.player;
   state.bullets.push({
     x: p.x,
-    y: p.y - p.radius - 6,
+    y: p.y - p.radius - 8,
     vx: p.vx * 0.2,
     vy: -8.5,
     dmg: w.dmg,
@@ -335,7 +337,7 @@ function update(dt, nowMs) {
 
   const pad = p.radius + 10;
   p.x = Math.max(pad, Math.min(canvas.width - pad, p.x));
-  p.y = Math.max(pad + 44, Math.min(canvas.height - 175, p.y));
+  p.y = Math.max(pad + 44, Math.min(canvas.height - 220, p.y));
 
   if (state.input.firing) {
     fireWeapon(nowMs);
@@ -355,7 +357,7 @@ function update(dt, nowMs) {
   for (const e of state.enemies) {
     e.x += e.vx * dt;
     e.y += e.vy * dt;
-    if (e.x < 24 || e.x > canvas.width - 24) e.vx *= -1;
+    if (e.x < 28 || e.x > canvas.width - 28) e.vx *= -1;
 
     for (const b of state.bullets) {
       if (Math.hypot(e.x - b.x, e.y - b.y) <= e.radius + b.radius) {
@@ -460,97 +462,249 @@ function update(dt, nowMs) {
     `${m.title} | Bajas: ${state.kills}/${m.targetKills}`;
   document.getElementById("hudHull").textContent =
     p.destroyedState
-      ? `Nodriza AVERIADA (${Math.round(p.hull)}%) - Recoge reparación`
+      ? `Nodriza AVERIADA (${Math.round(p.hull)}%)`
       : `Nodriza: ${Math.round(p.hull)}%`;
 }
 
-function draw() {
-  const m = getMission();
+function drawScenario(m) {
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
   grad.addColorStop(0, m.bgTop);
   grad.addColorStop(1, m.bgBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = "rgba(255,255,255,0.08)";
-  ctx.lineWidth = 1;
-  const spacing = 48;
+  const spacing = 72;
   const offset = state.scrollOffset % spacing;
-  for (let y = offset; y < canvas.height; y += spacing) {
+
+  if (m.environment === "land" || m.environment === "mixed") {
+    // Franjas laterales de camino/cañón y rocas que bajan
+    ctx.fillStyle = "rgba(35, 18, 10, 0.55)";
+    ctx.fillRect(0, 0, 18, canvas.height);
+    ctx.fillRect(canvas.width - 18, 0, 18, canvas.height);
+
+    for (let y = offset - spacing; y < canvas.height + spacing; y += spacing) {
+      ctx.fillStyle = "rgba(255, 175, 90, 0.14)";
+      ctx.fillRect(canvas.width * 0.5 - 3, y, 6, 26);
+
+      ctx.fillStyle = "rgba(80, 42, 22, 0.65)";
+      ctx.beginPath();
+      ctx.arc(32, y + 18, 12, 0, Math.PI * 2);
+      ctx.arc(canvas.width - 32, y + 44, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (m.environment === "air" || m.environment === "mixed") {
+    // Nubes y corrientes de altura
+    for (let y = offset - spacing; y < canvas.height + spacing; y += spacing) {
+      ctx.fillStyle = "rgba(220, 242, 255, 0.12)";
+      ctx.beginPath();
+      ctx.ellipse(canvas.width * 0.25, y + 12, 28, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(canvas.width * 0.78, y + 36, 34, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (m.environment === "water") {
+    // Ondas marinas y burbujas ascendentes/descendentes
+    ctx.strokeStyle = "rgba(90, 220, 255, 0.18)";
+    ctx.lineWidth = 2;
+    for (let y = offset - spacing; y < canvas.height + spacing; y += spacing) {
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 24) {
+        const wy = y + Math.sin((x + y) * 0.04) * 6;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+  }
+}
+
+function drawPlayer(p, m) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  const healthyAndBright = p.hull >= 85 && !p.destroyedState;
+  if (healthyAndBright) {
+    ctx.shadowColor = m.accent;
+    ctx.shadowBlur = 16;
+  }
+
+  // Estela de propulsión
+  ctx.fillStyle = p.destroyedState ? "#78716c" : "#38bdf8";
+  ctx.beginPath();
+  ctx.moveTo(-7, p.radius + 2);
+  ctx.lineTo(7, p.radius + 2);
+  ctx.lineTo(0, p.radius + 14 + Math.sin(state.scrollOffset * 0.4) * 3);
+  ctx.closePath();
+  ctx.fill();
+
+  const bodyFill = p.destroyedState ? "#57534e" : m.accent;
+  const trimFill = p.destroyedState ? "#ef4444" : "#f8fafc";
+
+  if (p.form === "vehicle") {
+    // Ruedas laterales
+    ctx.fillStyle = "#18181b";
+    ctx.fillRect(-p.radius - 4, -14, 6, 10);
+    ctx.fillRect(-p.radius - 4, 6, 6, 10);
+    ctx.fillRect(p.radius - 2, -14, 6, 10);
+    ctx.fillRect(p.radius - 2, 6, 6, 10);
+
+    // Chasis blindado y cañón frontal
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = trimFill;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
+    ctx.roundRect(-p.radius + 2, -p.radius + 4, (p.radius - 2) * 2, (p.radius - 2) * 2, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(-3, -p.radius - 8, 6, 14);
+  } else if (p.form === "robot") {
+    // Hombreras, cabeza/visor y torso
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(-p.radius - 4, -10, 8, 16);
+    ctx.fillRect(p.radius - 4, -10, 8, 16);
+
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = trimFill;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-p.radius * 0.75, -p.radius * 0.75, p.radius * 1.5, p.radius * 1.5);
+    ctx.strokeRect(-p.radius * 0.75, -p.radius * 0.75, p.radius * 1.5, p.radius * 1.5);
+
+    // Visor
+    ctx.fillStyle = p.destroyedState ? "#991b1b" : "#22d3ee";
+    ctx.fillRect(-10, -10, 20, 7);
+  } else {
+    // Nave con alas y cabina
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = trimFill;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -p.radius - 10);
+    ctx.lineTo(p.radius + 6, p.radius);
+    ctx.lineTo(6, p.radius - 5);
+    ctx.lineTo(-6, p.radius - 5);
+    ctx.lineTo(-p.radius - 6, p.radius);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Grietas visibles si está dañada o destruida
+  if (p.hull < 65 || p.destroyedState) {
+    ctx.strokeStyle = "#1c1917";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-6, -6);
+    ctx.lineTo(3, 2);
+    ctx.lineTo(-2, 9);
     ctx.stroke();
   }
 
+  ctx.restore();
+}
+
+function drawEnemy(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+
+  // Alas/soporte del enemigo
+  ctx.strokeStyle = e.dropColor;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-e.radius - 4, -4);
+  ctx.lineTo(e.radius + 4, -4);
+  ctx.stroke();
+
+  // Cuerpo y núcleo de color de batería
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = e.dropColor;
+  ctx.beginPath();
+  ctx.arc(0, 2, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPickup(pk) {
+  ctx.save();
+  ctx.translate(pk.x, pk.y);
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = pk.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-9, -11, 18, 22, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Borne superior de batería
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-4, -14, 8, 3);
+
+  // Nivel interno
+  ctx.fillStyle = pk.color;
+  ctx.fillRect(-6, -6, 12, 13);
+  ctx.restore();
+}
+
+function draw() {
+  const m = getMission();
+  drawScenario(m);
+
   for (const pk of state.pickups) {
-    ctx.beginPath();
-    ctx.arc(pk.x, pk.y, pk.radius, 0, Math.PI * 2);
-    ctx.fillStyle = pk.color;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
+    drawPickup(pk);
   }
 
   for (const e of state.enemies) {
-    ctx.beginPath();
-    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#2c3545";
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = e.dropColor;
-    ctx.stroke();
+    drawEnemy(e);
   }
 
   if (state.boss) {
     const b = state.boss;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#4a1525";
-    ctx.fill();
-    ctx.lineWidth = 3;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.fillStyle = "#3f1322";
     ctx.strokeStyle = "#ff3b30";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
+    ctx.fillStyle = "#ff9500";
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     const hpPct = Math.max(0, b.hp / b.maxHp);
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(b.x - 45, b.y - b.radius - 16, 90, 8);
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(b.x - 45, b.y - b.radius - 18, 90, 8);
     ctx.fillStyle = "#ff3b30";
-    ctx.fillRect(b.x - 45, b.y - b.radius - 16, 90 * hpPct, 8);
+    ctx.fillRect(b.x - 45, b.y - b.radius - 18, 90 * hpPct, 8);
   }
 
   for (const bl of state.bullets) {
-    ctx.beginPath();
-    ctx.arc(bl.x, bl.y, bl.radius, 0, Math.PI * 2);
     ctx.fillStyle = bl.color;
+    ctx.beginPath();
+    ctx.roundRect(bl.x - 3, bl.y - 8, 6, 16, 3);
     ctx.fill();
   }
 
-  const p = state.player;
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  if (p.hull >= 85 && !p.destroyedState) {
-    ctx.shadowColor = m.accent;
-    ctx.shadowBlur = 14;
-  }
-  ctx.beginPath();
-  if (p.form === "robot") {
-    ctx.rect(-p.radius * 0.8, -p.radius * 0.8, p.radius * 1.6, p.radius * 1.6);
-  } else if (p.form === "vehicle") {
-    ctx.roundRect(-p.radius, -p.radius * 0.75, p.radius * 2, p.radius * 1.5, 6);
-  } else {
-    ctx.moveTo(0, -p.radius - 6);
-    ctx.lineTo(p.radius, p.radius);
-    ctx.lineTo(-p.radius, p.radius);
-    ctx.closePath();
-  }
-  ctx.fillStyle = p.destroyedState ? "#5c5346" : m.accent;
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = p.destroyedState ? "#ff3b30" : "#ffffff";
-  ctx.stroke();
-  ctx.restore();
+  drawPlayer(state.player, m);
 
   for (const pt of state.particles) {
     ctx.beginPath();
